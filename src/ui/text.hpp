@@ -29,6 +29,8 @@ namespace Ui
 
     /** @brief Load the colour palettes. Call once after SRL::Core::Initialize. */
     void initColors();
+    /** @brief RGB of a text colour, for VDP1 shapes drawn to match the text. @param color A Color. @return Its RGB. */
+    SRL::Types::HighColor rgb(uint8_t color);
     /** @brief Colour of the next printed text. @param color A Color. */
     void setColor(uint8_t color);
     /** @brief Wait for the next frame; also updates the pad state. */

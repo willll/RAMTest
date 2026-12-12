@@ -3,6 +3,7 @@
  * @brief Detect the RAM cartridge, then test it as often as the user asks.
  */
 #include <srl.hpp>
+#include "bench.hpp"
 #include "cart.hpp"
 #include "ui/text.hpp"
 extern "C" {
@@ -69,7 +70,7 @@ static void runTest(const Cart &cart)
     setColor(White);
 }
 
-/// Initialise SRL, detect the cartridge and run the test on START.
+/// Initialise SRL, detect the cartridge, then run the test on START and the benchmark on A.
 /// @return Never returns.
 int main()
 {
@@ -92,14 +93,20 @@ int main()
     snprintf(line, sizeof line, "%u MB RAM cartridge (ID %02X)", cart.size >> 20, cart.id);
     SRL::Debug::Print(1, 3, line);
     setColor(Yellow);
-    SRL::Debug::Print(1, 5, "START = test (erases the cartridge RAM)");
+    SRL::Debug::Print(1, 5, "START = memory test   A = benchmark");
+    SRL::Debug::Print(1, 6, "(both erase the cartridge RAM)");
     setColor(White);
     while (true)
     {
-        waitFor(Button::START);
-        runTest(cart);
+        waitFrame();
+        if (pressed(Button::START))
+            runTest(cart);
+        else if (pressed(Button::A))
+            runBenchmark(cart);
+        else
+            continue;
         setColor(Yellow);
-        SRL::Debug::Print(1, 27, "START = test again");
+        SRL::Debug::Print(1, 27, "START = memory test   A = benchmark");
         setColor(White);
     }
 }

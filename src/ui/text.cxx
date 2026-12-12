@@ -10,16 +10,23 @@ namespace Ui
 {
     static SRL::Input::Digital pad(0);
 
+    /// Indexed by Color; White is SRL's own palette 0.
+    static const HighColor Colors[] = {HighColor(255, 255, 255), HighColor(255, 80, 80), HighColor(80, 230, 80), HighColor(255, 230, 60), HighColor(140, 140, 140)};
+
+    HighColor rgb(uint8_t color)
+    {
+        return Colors[color];
+    }
+
     void initColors()
     {
-        const HighColor colors[] = {HighColor(255, 80, 80), HighColor(80, 230, 80), HighColor(255, 230, 60), HighColor(140, 140, 140)};
-        for (uint16_t i = 0; i < 4; i++)
+        for (uint16_t i = 1; i <= Grey; i++)
         {
             HighColor data[16];
             for (int c = 0; c < 16; c++)
-                data[c] = c ? colors[i] : HighColor::Colors::Black; // index 0 is transparent
-            SRL::CRAM::SetBankUsedState(i + 1, SRL::CRAM::TextureColorMode::Paletted16, true);
-            SRL::CRAM::Palette(SRL::CRAM::TextureColorMode::Paletted16, i + 1).Load(data, 16);
+                data[c] = c ? Colors[i] : HighColor::Colors::Black; // index 0 is transparent
+            SRL::CRAM::SetBankUsedState(i, SRL::CRAM::TextureColorMode::Paletted16, true);
+            SRL::CRAM::Palette(SRL::CRAM::TextureColorMode::Paletted16, i).Load(data, 16);
         }
     }
 

@@ -1,6 +1,6 @@
 # RAMTest
 
-A memtest-style checker for the Sega Saturn **extended RAM cartridges**: the 1 MB cartridge (ID `0x5A`, sold with X-Men vs. Street Fighter and other Capcom games) and the 4 MB cartridge (ID `0x5C`, sold with The King of Fighters '97 and Marvel Super Heroes vs. Street Fighter, also found in some 4-in-1 Action Replay carts). It writes test patterns over every byte of the cartridge RAM, shows a map of good and bad zones, and says which data lines failed and where the first error is.
+A memtest-style checker for the Sega Saturn **extended RAM cartridges**: the 1 MB cartridge (ID `0x5A`, sold with X-Men vs. Street Fighter and other Capcom games) and the 4 MB cartridge (ID `0x5C`, sold with The King of Fighters '97 and Marvel Super Heroes vs. Street Fighter, also found in some 4-in-1 Action Replay carts). It writes test patterns over every byte of the cartridge RAM, shows a map of good and bad zones, and says which data lines failed and where the first error is. A benchmark page measures how fast data moves between work RAM and the cartridge.
 
 It is based on [BUPTester](https://github.com/willll/BUPTester), the backup memory tester: same test engine, same map, same build.
 
@@ -47,7 +47,8 @@ make -C tests
 | `src/memtest.*` | Test patterns, the bad-cell map, failed data lines (plain C) |
 | `src/cart.*` | Cartridge ID, RAM enable, bank layout |
 | `src/ui/text.*` | Colours, pad, frame helpers |
-| `src/main.cxx` | The screen: detection, test, result |
+| `src/bench.*` | Benchmark: CPU and SCU DMA copies, timing, verification, table and curves pages |
+| `src/main.cxx` | Main screen: detection, memory test, result |
 
 Run `doxygen` in the project folder to generate the HTML documentation in `docs/html/`.
 
@@ -68,7 +69,9 @@ Burn `RAMTEST.cue`/`.bin` to a CD-R, or copy them to an optical drive emulator. 
 
 ## Usage
 
-The first screen shows the cartridge found. Press **START** to run the test, and **START** again after it to repeat it (useful for faults that come and go as the cartridge warms up).
+The first screen shows the cartridge found. Press **START** to run the memory test, or **A** for the benchmark. Both stay available afterwards, so you can repeat the test (useful for faults that come and go as the cartridge warms up).
+
+### Memory test
 
 While the test runs, the top lines show the current pattern, progress and the error count. The map has 512 cells, and each cell covers 1/512 of the RAM:
 
@@ -88,6 +91,25 @@ At the end you get **PASS** or **FAIL**. On a failure two more lines appear:
 A whole bank of `X` usually means a dead chip or a bad address line; the whole map in `X` on a cartridge that should work, a dirty connector.
 
 The 1 MB cartridge takes about 2 minutes and the 4 MB about 9 (measured in Mednafen; real hardware may differ).
+
+### Benchmark (A)
+
+![Benchmark of a 1 MB cartridge in Mednafen](images/bench.png)
+
+The benchmark copies data between high work RAM and the start of cartridge bank 0, and shows the throughput in MB/s (1 MB = 1048576 bytes):
+
+- **Read**: cartridge to work RAM. **Write**: work RAM to cartridge.
+- **Block sizes**: every power of two from 16 B to 512 KB, 16 sizes. Each figure copies 512 KB (all of bank 0 on a 1 MB cartridge) in blocks of that size, one block for 512 KB, so small blocks show the cost of starting each copy.
+- **Rows**: the table shows 7 of the sizes: 16 B, 256 B, 4 KB, 64 KB, 128 KB, 256 KB and 512 KB. The curves show all 16.
+- **Columns**: CPU loops with 8-, 16- and 32-bit accesses, and SCU DMA level 0 (one transfer per block, read and write address steps of 4 bytes). The cartridge bus is 16 bits wide, so a 32-bit access is split into two.
+
+Every figure is checked: after a write, every block on the cartridge must match the work RAM data; after a read, the last block in work RAM must match the cartridge. Each copy uses new data, so a copy that does nothing can't pass. A failed check, or a DMA that never finishes, shows `err` in red.
+
+When the measurements are done, **C** opens the curves: throughput against block size (logarithmic scale), one curve per access method, read above and write below, with the y axis scaled to the fastest result. **B** goes back to the table, and **B** again to the main screen. A failed figure breaks its curve.
+
+![Benchmark curves of a 4 MB cartridge in Mednafen](images/curves.png)
+
+Times come from the SH-2 free-running timer (SRL's `Timer::Capture`), with interrupts left on, so figures vary by a few percent between runs. The screenshot shows Mednafen's timings; real hardware will differ, which is the point of measuring it. The benchmark takes about a minute (in Mednafen) and overwrites the first 512 KB of the cartridge RAM.
 
 ## What is tested
 
@@ -109,4 +131,5 @@ The tester reads the cartridge ID byte at `0x24FFFFFF`: `0x5A` is 1 MB (two 512 
 
 - Only the official 1 MB and 4 MB IDs are recognised; other RAM carts are not tested.
 - Each run makes one pass; press START to run it again.
+- The benchmark uses bank 0 only, and SCU DMA level 0 only.
 - Bad cells are known per map cell; only the first failing address is shown.
