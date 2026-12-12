@@ -1,0 +1,8 @@
+# Build output
+*.o
+BuildDrop/
+cd/
+imgui.ini
+# PC tests and generated documentation
+tests/host_test
+docs/
