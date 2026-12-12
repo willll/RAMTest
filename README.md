@@ -36,7 +36,7 @@ The build writes these files to `BuildDrop/`:
 
 ### Checking the logic on a PC
 
-`host_test` runs the test patterns (`src/memtest.c`) against simulated memory with injected faults (a stuck bit in each bank, coupling between two cells, a dead address line), and checks that exactly the right cells and data lines are flagged and that the hole between the two banks of a 1 MB cartridge is never touched.
+`host_test` runs the test patterns (`src/memtest.c`) against simulated memory with injected faults (a stuck bit in each bank, coupling between two cells, a dead bank select line, address line A1 stuck high), and checks that exactly the right cells, data lines and address lines are flagged and that the hole between the two banks of a 1 MB cartridge is never touched.
 
 ```sh
 make -C tests
@@ -85,12 +85,15 @@ While the test runs, the top lines show the current pattern, progress and the er
 
 The line under the map gives the size of one cell: 2 KB for the 1 MB cartridge, 8 KB for the 4 MB one. The top half of the map is bank 0 (`0x22400000`), the bottom half bank 1 (`0x22600000`).
 
-At the end you get **PASS** or **FAIL**. On a failure two more lines appear:
+At the end you get **PASS** or **FAIL**. On a failure more lines appear:
 
 - `D15 ....X........... D0`: the data lines with at least one wrong bit. One or two lines failing all over the map hint at a connector pin or a trace; a whole byte lane (D15-D8 or D7-D0) failing hints at what drives that lane.
 - `1st error at 22412345: wrote 55 read 57`: the address of the first failed read, what was written and what was read back.
+- `Address lines bad: A1`: only when an address line is stuck or shorted to another one. The bit numbers are byte address bits from the start of the cartridge RAM; bit 1 is the lowest address line of the 16-bit bus, and on the 1 MB cartridge A21 selects bank 1. An address fault sends reads to the wrong cells, so most data comes back wrong and the data line row above shows nearly every line: trust this line instead.
 
 Where the `X` cells are helps too: errors confined to one bank point at that bank's memory, errors everywhere at something shared, such as the connector.
+
+> **Tip: clean the contacts first.** If every cell fails, and the error lines show nearly all data lines or an address line, the cartridge is often fine and its edge connector is just dirty. Power off, clean the cartridge contacts (isopropyl alcohol on a cotton swab, let it dry), reinsert the cartridge and run the test again. A 1 MB cartridge that failed this way on a real Saturn (every cell bad, `1st error at 22400000: wrote 00 read 02`) passed after cleaning.
 
 The 1 MB cartridge takes under 2 minutes in Mednafen, and the 4 MB one about 4 times as long (about 6½ minutes, estimated from the 1 MB run). Real hardware may differ.
 
@@ -115,10 +118,11 @@ Times come from the SH-2 free-running timer (SRL's `Timer::Capture`), with inter
 
 ## What is tested
 
-Every pattern runs over the whole RAM, one byte at a time, so both byte lanes of the 16-bit bus are written separately. Most patterns are written in full first, then read back.
+After a quick address line check, every pattern runs over the whole RAM, one byte at a time, so both byte lanes of the 16-bit bus are written separately. Most patterns are written in full first, then read back.
 
 | Pattern | Catches |
 |---|---|
+| Address lines (walking ones: a write at 0 and at each power of two, looking for one landing on another) | An address line stuck high, stuck low, or shorted to another, named on the result screen |
 | Address-in-address, then its inverse | Stuck or shorted address lines, aliasing (one bank mirrored onto the other, a chip answering at two addresses) |
 | March C- with data backgrounds `00`, `55`, `33`, `0F` | Stuck bits, transition faults, coupling between cells and between bits of the same byte |
 | Pseudo-random, then its inverse | Data-dependent faults the regular patterns miss |
@@ -131,7 +135,7 @@ The tester reads the cartridge ID byte at `0x24FFFFFF`: `0x5A` is 1 MB (two 512 
 
 ## Limitations
 
-- Checked in Mednafen only; not yet run on a real Saturn.
+- The memory test has passed on a real Saturn with two 1 MB cartridges (one only after cleaning its contacts). The 4 MB cartridge and the benchmark have only run in Mednafen.
 - Only the official 1 MB and 4 MB IDs are recognised; other RAM carts are not tested.
 - Each run makes one pass; press START to run it again.
 - The benchmark uses bank 0 only, and SCU DMA level 0 only.

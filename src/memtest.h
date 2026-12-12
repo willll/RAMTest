@@ -28,6 +28,7 @@ typedef struct mt_dev
     uint32_t first;         /**< Offset from base of the first failed read, bank gap included (valid when errors > 0). */
     uint8_t first_exp;      /**< Value expected at the first failed read. */
     uint8_t first_got;      /**< Value read there. */
+    uint32_t bad_lines;     /**< Address lines found stuck or shorted: bit n = address bit n of the offset from base. */
 
     const char *name;       /**< Progress: name of the running pattern. */
     int step;               /**< Progress: steps done. */
@@ -47,7 +48,7 @@ typedef struct mt_dev
 void mt_init(mt_dev *d, volatile uint8_t *base, uint32_t size, uint32_t gap, void (*tick)(mt_dev *));
 
 /**
- * @brief Test a RAM device: address-in-address, March C- with 4 data backgrounds, pseudo-random.
+ * @brief Test a RAM device: address lines, address-in-address, March C- with 4 data backgrounds, pseudo-random.
  *
  * Destructive, with many writes per byte.
  * @param d Test prepared with mt_init().

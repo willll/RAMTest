@@ -52,7 +52,7 @@ static void runTest(const Cart &cart)
     tick(&test);
     drawMap(&test, true);
 
-    bool pass = test.errors == 0;
+    bool pass = test.errors == 0 && test.bad_lines == 0;
     setColor(pass ? Green : Red);
     SRL::Debug::Print(1, 3, pass ? "PASS                              " : "FAIL                              ");
     if (!pass)
@@ -65,6 +65,15 @@ static void runTest(const Cart &cart)
         SRL::Debug::Print(1, 24, "D15 %s D0", bits);
         snprintf(line, sizeof line, "1st error at %08X: wrote %02X read %02X", (unsigned)(CartBank0 + test.first), test.first_exp, test.first_got);
         SRL::Debug::Print(1, 25, line);
+        if (test.bad_lines)
+        {
+            // An address fault makes every data line look bad: this line names the real culprit
+            int n = snprintf(line, sizeof line, "Address lines bad:");
+            for (int a = 0; a < 32 && n < (int)sizeof line - 4; a++)
+                if (test.bad_lines & (1u << a))
+                    n += snprintf(line + n, sizeof line - n, " A%d", a);
+            SRL::Debug::Print(1, 26, line);
+        }
     }
     setColor(White);
 }

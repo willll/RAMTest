@@ -1,6 +1,6 @@
 /**
  * @file memtest.c
- * @brief Memory test patterns: address-in-address, March C-, pseudo-random.
+ * @brief Memory test patterns: address lines, address-in-address, March C-, pseudo-random.
  */
 #include "memtest.h"
 
@@ -33,6 +33,7 @@ void mt_init(mt_dev *d, volatile uint8_t *base, uint32_t size, uint32_t gap, voi
     d->bad_bits = 0;
     d->first = 0;
     d->first_exp = d->first_got = 0;
+    d->bad_lines = 0;
     for (i = 0; i < MT_CELLS; i++)
         d->bad[i] = 0;
     d->name = "";
@@ -139,10 +140,46 @@ static void march_c(mt_dev *d, const char *name, uint8_t bg)
     sweep(d, 0, SRC_BG, bg, "r0");
 }
 
+/** Address bit of the offset from base that byte 1 << k sits at (the bank gap moves the top one). */
+static uint32_t line_of(mt_dev *d, uint32_t k)
+{
+    return (uint32_t)1 << __builtin_ctz((uint32_t)(&MT_AT(d, (uint32_t)1 << k) - d->base));
+}
+
+/** Walking-ones address line test: writes at 0 and at each 1 << k, and looks for a write landing on another
+    of these bytes. Names the line, where the patterns below only see wrong data everywhere. */
+static void address_lines(mt_dev *d)
+{
+    uint32_t j, k, bits = 0;
+
+    d->name = "Lines    ";
+    d->step++;
+    while (((uint32_t)1 << bits) < d->size)
+        bits++;
+    for (k = 0; k < bits; k++)
+        MT_WR(d, (uint32_t)1 << k, 0x55);
+    MT_WR(d, 0, 0xAA);
+    for (k = 0; k < bits; k++)
+        if ((uint8_t)MT_RD(d, (uint32_t)1 << k) != 0x55) /* the write at 0 reached it: line k stuck high */
+            d->bad_lines |= line_of(d, k);
+    MT_WR(d, 0, 0x55);
+    for (j = 0; j < bits; j++)
+    {
+        MT_WR(d, (uint32_t)1 << j, 0xAA);
+        if ((uint8_t)MT_RD(d, 0) != 0x55) /* landed on 0: line j stuck low */
+            d->bad_lines |= line_of(d, j);
+        for (k = 0; k < bits; k++)
+            if (k != j && (uint8_t)MT_RD(d, (uint32_t)1 << k) != 0x55) /* landed on 1 << k: lines shorted */
+                d->bad_lines |= line_of(d, j) | line_of(d, k);
+        MT_WR(d, (uint32_t)1 << j, 0x55);
+    }
+}
+
 void mt_run(mt_dev *d)
 {
     d->step = 0;
-    d->steps = 3 + 4 * 6 + 3;
+    d->steps = 1 + 3 + 4 * 6 + 3;
+    address_lines(d);
     fill_verify(d, "Address  ", SRC_ADDR);
     /* backgrounds and their inverses exercise every bit against its neighbours in the byte */
     march_c(d, "March 00 ", 0x00);
