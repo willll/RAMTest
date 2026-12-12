@@ -1,6 +1,6 @@
 # RAMTest
 
-A memtest-style checker for the Sega Saturn **extended RAM cartridges**: the 1 MB cartridge (ID `0x5A`, sold with X-Men vs. Street Fighter and other Capcom games) and the 4 MB cartridge (ID `0x5C`, sold with The King of Fighters '97 and Marvel Super Heroes vs. Street Fighter, also found in some 4-in-1 Action Replay carts). It writes test patterns over every byte of the cartridge RAM, shows a map of good and bad zones, and says which data lines failed and where the first error is. A benchmark page measures how fast data moves between work RAM and the cartridge.
+A memtest-style checker for the Sega Saturn **extended RAM cartridges**: the 1 MB cartridge (ID `0x5A`) and the 4 MB cartridge (ID `0x5C`, which launched with X-Men vs. Street Fighter). It writes test patterns over every byte of the cartridge RAM, shows a map of good and bad zones, and says which data lines failed and where the first error is. A benchmark page measures how fast data moves between work RAM and the cartridge.
 
 It is based on [BUPTester](https://github.com/willll/BUPTester), the backup memory tester: same test engine, same map, same build.
 
@@ -85,10 +85,10 @@ The line under the map gives the size of one cell: 2 KB for the 1 MB cartridge, 
 
 At the end you get **PASS** or **FAIL**. On a failure two more lines appear:
 
-- `D15 ....X........... D0`: the data lines with at least one wrong bit. One or two lines failing everywhere points at a connector pin or a trace; one byte lane (D15-D8 or D7-D0) failing points at one chip.
+- `D15 ....X........... D0`: the data lines with at least one wrong bit. One or two lines failing all over the map hint at a connector pin or a trace; a whole byte lane (D15-D8 or D7-D0) failing hints at what drives that lane.
 - `1st error at 22412345: wrote 55 read 57`: the address of the first failed read, what was written and what was read back.
 
-A whole bank of `X` usually means a dead chip or a bad address line; the whole map in `X` on a cartridge that should work, a dirty connector.
+Where the `X` cells are helps too: errors confined to one bank point at that bank's memory, errors everywhere at something shared, such as the connector.
 
 The 1 MB cartridge takes about 2 minutes and the 4 MB about 9 (measured in Mednafen; real hardware may differ).
 
@@ -109,7 +109,7 @@ When the measurements are done, **C** opens the curves: throughput against block
 
 ![Benchmark curves of a 4 MB cartridge in Mednafen](images/curves.png)
 
-Times come from the SH-2 free-running timer (SRL's `Timer::Capture`), with interrupts left on, so figures vary by a few percent between runs. The screenshot shows Mednafen's timings; real hardware will differ, which is the point of measuring it. The benchmark takes about a minute (in Mednafen) and overwrites the first 512 KB of the cartridge RAM.
+Times come from the SH-2 free-running timer (SRL's `Timer::Capture`), with interrupts left on, so figures vary by a few percent between runs. The screenshots show Mednafen's timings; real hardware will differ, which is the point of measuring it. The benchmark takes about a minute (in Mednafen) and overwrites the first 512 KB of the cartridge RAM.
 
 ## What is tested
 
@@ -125,10 +125,11 @@ The RAM is accessed through its cache-through address, so the SH-2 cache never h
 
 ### Detection and set-up
 
-The tester reads the cartridge ID byte at `0x24FFFFFF`: `0x5A` is 1 MB (two 512 KB banks at `0x22400000` and `0x22600000`), `0x5C` is 4 MB (two 2 MB banks, contiguous from `0x22400000`). Any other ID is reported as no RAM cartridge, with the ID read. Before testing it enables the cartridge RAM the way SEGA documents it: `1` to `0x257EFFFE`, then A-bus refresh (`AREF = 0x13`) and timing (`ASR0 = 0x23301FF0`).
+The tester reads the cartridge ID byte at `0x24FFFFFF`: `0x5A` is 1 MB (two 512 KB banks at `0x22400000` and `0x22600000`), `0x5C` is 4 MB (two 2 MB banks, contiguous from `0x22400000`). Any other ID is reported as no RAM cartridge, with the ID read. At boot it enables the cartridge RAM the way libyaul's dram-cart driver does: `1` to `0x257EFFFE`, then A-bus refresh (`AREF = 0x13`) and timing (`ASR0 = 0x23301FF0`).
 
 ## Limitations
 
+- Checked in Mednafen only; not yet run on a real Saturn.
 - Only the official 1 MB and 4 MB IDs are recognised; other RAM carts are not tested.
 - Each run makes one pass; press START to run it again.
 - The benchmark uses bank 0 only, and SCU DMA level 0 only.

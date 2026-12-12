@@ -92,7 +92,7 @@ static void sweep(mt_dev *d, int down, int src, uint8_t bg, const char *ops)
         i = down ? d->size - 1 - n : n;
         if ((n & tick_mask) == 0 && d->tick)
         {
-            d->pos = i;
+            d->pos = n;
             d->tick(d);
         }
         for (op = ops; op[0]; op += 2)

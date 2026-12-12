@@ -32,7 +32,7 @@ typedef struct mt_dev
     const char *name;       /**< Progress: name of the running pattern. */
     int step;               /**< Progress: steps done. */
     int steps;              /**< Progress: total steps of the test. */
-    uint32_t pos;           /**< Progress: byte index being tested. */
+    uint32_t pos;           /**< Progress: bytes done in the running step. */
     void (*tick)(struct mt_dev *d); /**< Progress callback, called regularly; may be NULL. */
 } mt_dev;
 
