@@ -63,8 +63,7 @@ static void runTest(const Cart &cart)
             bits[b] = test.bad_bits & (0x8000 >> b) ? 'X' : '.';
         bits[16] = 0;
         SRL::Debug::Print(1, 24, "D15 %s D0", bits);
-        uint32_t at = CartBank0 + test.first + (test.first >= test.half ? test.gap : 0);
-        snprintf(line, sizeof line, "1st error at %08X: wrote %02X read %02X", (unsigned)at, test.first_exp, test.first_got);
+        snprintf(line, sizeof line, "1st error at %08X: wrote %02X read %02X", (unsigned)(CartBank0 + test.first), test.first_exp, test.first_got);
         SRL::Debug::Print(1, 25, line);
     }
     setColor(White);

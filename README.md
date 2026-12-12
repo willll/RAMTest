@@ -1,5 +1,7 @@
 # RAMTest
 
+<img src="images/seal_of_quality_derp.png" alt="Seal of Quality, Certified-ish, Grade D-" width="200">
+
 A memtest-style checker for the Sega Saturn **extended RAM cartridges**: the 1 MB cartridge (ID `0x5A`) and the 4 MB cartridge (ID `0x5C`, which launched with X-Men vs. Street Fighter). It writes test patterns over every byte of the cartridge RAM, shows a map of good and bad zones, and says which data lines failed and where the first error is. A benchmark page measures how fast data moves between work RAM and the cartridge.
 
 It is based on [BUPTester](https://github.com/willll/BUPTester), the backup memory tester: same test engine, same map, same build.
@@ -90,7 +92,7 @@ At the end you get **PASS** or **FAIL**. On a failure two more lines appear:
 
 Where the `X` cells are helps too: errors confined to one bank point at that bank's memory, errors everywhere at something shared, such as the connector.
 
-The 1 MB cartridge takes about 2 minutes and the 4 MB about 9 (measured in Mednafen; real hardware may differ).
+The 1 MB cartridge takes under 2 minutes in Mednafen, and the 4 MB one about 4 times as long (about 6½ minutes, estimated from the 1 MB run). Real hardware may differ.
 
 ### Benchmark (A)
 

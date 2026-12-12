@@ -4,6 +4,7 @@
  *        as a table and as curves.
  */
 #include <srl.hpp>
+#include <string.h>
 #include "bench.hpp"
 #include "ui/text.hpp"
 
@@ -163,6 +164,8 @@ static void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col
 
 static const int PlotCol = 6;  ///< Text column of the y axis.
 static const int16_t StepX = 18; ///< Pixels between two block sizes: 15 steps span columns 6 to 39.
+static const int TickSizes[] = {0, 4, 8, 12, 15}; ///< Sizes labelled on the x axis.
+static const char *const TickNames[] = {"16", "256", "4K", "64K", "512K"};
 
 /// Text and axes of the curves page, which stay on screen; returns the y scale in MB/s.
 static uint32_t drawCurveFrames()
@@ -185,12 +188,9 @@ static uint32_t drawCurveFrames()
         snprintf(text, sizeof text, "%u", (unsigned)top);
         SRL::Debug::Print(1, row + 1, text);
         SRL::Debug::Print(1, row + 8, "0");
-        // ticks at 16 B, 256 B, 4 KB, 64 KB, 512 KB: columns 6 + size * 18 / 8
-        SRL::Debug::Print(6, row + 10, "16");
-        SRL::Debug::Print(14, row + 10, "256");
-        SRL::Debug::Print(23, row + 10, "4K");
-        SRL::Debug::Print(32, row + 10, "64K");
-        SRL::Debug::Print(38, row + 10, "512K");
+        // labels centred under the points they name, placed by the same rule as drawCurves()
+        for (int t = 0; t < 5; t++)
+            SRL::Debug::Print((PlotCol * 8 + TickSizes[t] * StepX) / 8 - (int)strlen(TickNames[t]) / 2, row + 10, TickNames[t]);
     }
     SRL::Debug::Print(43 - 10, 26, "block size");
     int col = 1;

@@ -67,7 +67,7 @@ static void mark_bad(mt_dev *d, uint32_t i, uint8_t exp, uint8_t got)
     uint32_t c = i / d->cell_size;
     if (d->errors++ == 0)
     {
-        d->first = i;
+        d->first = (uint32_t)(&MT_AT(d, i) - d->base); /* the bank gap included */
         d->first_exp = exp;
         d->first_got = got;
     }
@@ -84,21 +84,29 @@ static void mark_bad(mt_dev *d, uint32_t i, uint8_t exp, uint8_t got)
 static void sweep(mt_dev *d, int down, int src, uint8_t bg, const char *ops)
 {
     uint32_t n, i, tick_mask = d->cell_size * TICK_CELLS - 1;
-    const char *op;
+    int k, nops = 0;
+    uint8_t write[2], inv[2]; /* ops decoded once, not per byte: at most 2 ("r0w1") */
 
+    for (; ops[0]; ops += 2, nops++)
+    {
+        write[nops] = ops[0] == 'w';
+        inv[nops] = ops[1] == '1' ? 0xFF : 0x00;
+    }
     d->step++;
     for (n = 0; n < d->size; n++)
     {
+        uint8_t v0;
         i = down ? d->size - 1 - n : n;
         if ((n & tick_mask) == 0 && d->tick)
         {
             d->pos = n;
             d->tick(d);
         }
-        for (op = ops; op[0]; op += 2)
+        v0 = gen(src, bg, i);
+        for (k = 0; k < nops; k++)
         {
-            uint8_t v = gen(src, bg, i) ^ (op[1] == '1' ? 0xFF : 0x00);
-            if (op[0] == 'w')
+            uint8_t v = v0 ^ inv[k];
+            if (write[k])
                 MT_WR(d, i, v);
             else
             {

@@ -45,13 +45,6 @@ namespace Ui
         return pad.WasPressed(button);
     }
 
-    void waitFor(Button button)
-    {
-        do
-            waitFrame();
-        while (!pressed(button));
-    }
-
     void clearBody()
     {
         for (uint8_t y = 3; y < 30; y++)

@@ -25,7 +25,7 @@ typedef struct mt_dev
     uint32_t bad_cells;     /**< Number of cells set in bad. */
     uint8_t bad[MT_CELLS];  /**< Non-zero for each cell where a byte failed. */
     uint16_t bad_bits;      /**< Failed data lines, D15..D0: even bytes are D15-D8, odd bytes D7-D0. */
-    uint32_t first;         /**< Byte index of the first failed read (valid when errors > 0). */
+    uint32_t first;         /**< Offset from base of the first failed read, bank gap included (valid when errors > 0). */
     uint8_t first_exp;      /**< Value expected at the first failed read. */
     uint8_t first_got;      /**< Value read there. */
 

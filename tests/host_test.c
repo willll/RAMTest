@@ -61,6 +61,7 @@ int main(void)
     victim = size / 2 + 100; /* even byte in the second bank: D11 */
     d = run(F_STUCK, size, gap);
     assert(d.bad_cells == 1 && d.bad[victim / d.cell_size] && d.bad_bits == 0x0800);
+    assert(d.first == victim + gap); /* address offset, past the hole between the banks */
 
     victim = 40000;
     aggressor = 300; /* different cell than victim */

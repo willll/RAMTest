@@ -39,8 +39,6 @@ namespace Ui
      *  @param button The button.
      *  @return True on the frame it went down. */
     bool pressed(Button button);
-    /** @brief Wait until a button is pressed. @param button The button. */
-    void waitFor(Button button);
     /** @brief Clear rows 3 and below. */
     void clearBody();
 }
